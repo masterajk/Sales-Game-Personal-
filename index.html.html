@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#020408">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SalesGame">
+<title>ClinicOS Sales Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;background:#020408;overscroll-behavior:none;}
+body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);}
+:root{
+  --bg:#020408;--panel:#060C18;--panel2:#0A1020;
+  --border:rgba(0,255,160,0.08);--bb:rgba(0,255,160,0.2);
+  --text:#E2F0FF;--muted:rgba(226,240,255,0.35);--faint:rgba(226,240,255,0.07);
+  --green:#00FFA0;--gf:rgba(0,255,160,0.07);--gb:rgba(0,255,160,0.25);
+  --amber:#F59E0B;--af:rgba(245,158,11,0.08);--ab:rgba(245,158,11,0.25);
+  --red:#FF4466;--rf:rgba(255,68,102,0.08);--rb:rgba(255,68,102,0.25);
+  --cyan:#22D3EE;--purple:#A78BFA;--blue:#38BDF8;
+}
+.orb{font-family:'Orbitron',monospace;}
+.mono{font-family:'DM Mono',monospace;}
+@keyframes pop{0%{transform:scale(0.5);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0) translateX(-50%)}100%{opacity:0;transform:translateY(-70px) translateX(-50%)}}
+@keyframes glow{0%,100%{text-shadow:0 0 10px #00FFA0,0 0 20px #00FFA040}50%{text-shadow:0 0 20px #00FFA0,0 0 40px #00FFA080}}
+@keyframes slide-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes level-up{0%{opacity:0;transform:scale(0.3)}60%{transform:scale(1.1)}100%{opacity:1;transform:scale(1)}}
+@keyframes flicker{0%,100%{opacity:1}92%{opacity:1}93%{opacity:0.7}94%{opacity:1}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.anim-pop{animation:pop 0.25s ease forwards;}
+.anim-slide{animation:slide-up 0.25s ease forwards;}
+.glow-text{animation:glow 2s ease-in-out infinite;}
+.flicker{animation:flicker 5s infinite;}
+.pulse{animation:pulse 1.5s infinite;}
+button:active{transform:scale(0.95)!important;}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:rgba(0,255,160,0.2);border-radius:2px;}
+input[type=date]::-webkit-calendar-picker-indicator{filter:invert(0.4);}
+
+/* Layout */
+.app{display:flex;flex-direction:column;height:100dvh;background:var(--bg);color:var(--text);overflow:hidden;font-family:'DM Mono',monospace;}
+.header{background:#030711;border-bottom:1px solid var(--bb);padding:12px 16px;flex-shrink:0;z-index:10;}
+.main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.page{padding:16px 14px 90px;max-width:600px;margin:0 auto;}
+.bnav{position:fixed;bottom:0;left:0;right:0;background:#030711;border-top:1px solid var(--bb);display:flex;z-index:10;padding-bottom:env(safe-area-inset-bottom);}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:9px 4px;background:transparent;border:none;cursor:pointer;border-top:2px solid transparent;transition:all 0.15s;}
+.nb.active{border-top-color:var(--green);}
+.nb-icon{font-size:17px;filter:grayscale(1) opacity(0.4);}
+.nb.active .nb-icon{filter:none;}
+.nb-label{font-family:'Orbitron',monospace;font-size:7px;letter-spacing:0.1em;color:var(--muted);}
+.nb.active .nb-label{color:var(--green);}
+
+/* Cards & inputs */
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;}
+.card-warm{background:var(--panel);border:1px solid var(--bb);border-radius:12px;}
+.inp{width:100%;background:var(--faint);border:1px solid var(--border);border-radius:8px;padding:11px 13px;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;outline:none;transition:border 0.2s;}
+.inp:focus{border-color:var(--gb);}
+.btn-primary{background:var(--green);color:#020408;border:none;border-radius:10px;font-family:'DM Mono',monospace;font-weight:700;font-size:12px;cursor:pointer;padding:12px 20px;letter-spacing:0.05em;transition:all 0.15s;box-shadow:0 4px 20px rgba(0,255,160,0.2);}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:10px;font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;padding:9px 16px;}
+.sect{font-family:'Orbitron',monospace;font-size:9px;color:var(--muted);letter-spacing:0.15em;margin-bottom:10px;}
+.chip{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.06em;padding:2px 8px;border-radius:20px;display:inline-block;}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div>
+          <div class="orb flicker" style="font-size:12px;font-weight:900;color:var(--green);letter-spacing:0.1em;text-shadow:0 0 10px var(--green);">CLINICOS SALES GAME</div>
+          <div id="header-sub" style="font-size:10px;color:var(--muted);margin-top:1px;"></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="text-align:center;">
+          <div class="orb" id="hdr-streak" style="font-size:16px;font-weight:900;color:var(--amber);">0🔥</div>
+          <div style="font-size:8px;color:var(--muted);letter-spacing:0.1em;">STREAK</div>
+        </div>
+        <div style="background:var(--gf);border:1px solid var(--gb);border-radius:10px;padding:6px 12px;text-align:center;">
+          <div class="orb glow-text" id="hdr-xp" style="font-size:15px;font-weight:900;color:var(--green);">0 XP</div>
+          <div id="hdr-level" style="display:flex;align-items:center;gap:4px;justify-content:center;margin-top:2px;">
+            <span style="font-size:10px;">🥉</span>
+            <span class="orb" style="font-size:8px;color:#94A3B8;">ROOKIE</span>
+          </div>
+          <div style="width:80px;height:2px;background:var(--faint);border-radius:2px;margin-top:4px;overflow:hidden;">
+            <div id="hdr-xp-bar" style="height:100%;width:0%;background:#94A3B8;border-radius:2px;transition:width 0.5s;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main"><div class="page" id="page"></div></main>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bnav">
+    <button class="nb active" id="nb-mission"  onclick="setTab('mission')"><span class="nb-icon">⚡</span><span class="nb-label">MISSION</span></button>
+    <button class="nb"         id="nb-visits"   onclick="setTab('visits')"><span class="nb-icon">🏥</span><span class="nb-label">VISITS</span></button>
+    <button class="nb"         id="nb-warroom"  onclick="setTab('warroom')"><span class="nb-icon">🗺️</span><span class="nb-label">WAR ROOM</span></button>
+    <button class="nb"         id="nb-lab"      onclick="setTab('lab')"><span class="nb-icon">🧪</span><span class="nb-label">LAB</span></button>
+    <button class="nb"         id="nb-records"  onclick="setTab('records')"><span class="nb-icon">🏆</span><span class="nb-label">RECORDS</span></button>
+  </nav>
+
+  <!-- FLOAT XP -->
+  <div id="floater" style="display:none;position:fixed;top:30%;left:50%;z-index:999;pointer-events:none;font-family:'Orbitron',monospace;font-weight:900;font-size:28px;"></div>
+
+  <!-- LEVEL UP -->
+  <div id="lvlup" style="display:none;position:fixed;inset:0;z-index:998;background:rgba(0,0,0,0.9);backdrop-filter:blur(16px);display:none;align-items:center;justify-content:center;">
+    <div style="text-align:center;animation:level-up 0.5s ease forwards;padding:24px;">
+      <div id="lvlup-icon" style="font-size:64px;margin-bottom:12px;"></div>
+      <div class="orb glow-text" style="font-size:32px;font-weight:900;" id="lvlup-color">LEVEL UP!</div>
+      <div class="orb" style="font-size:20px;color:var(--text);margin-top:8px;" id="lvlup-name"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// DATA & STORAGE
+// ══════════════════════════════════════════════
+const load = (k,fb) => { try{return JSON.parse(localStorage.getItem('csg_'+k))??fb;}catch{return fb;} };
+const save = (k,v) => localStorage.setItem('csg_'+k, JSON.stringify(v));
+
+let state = {
+  tab:     'mission',
+  xp:      load('xp', 0),
+  log:     load('log', []),
+  pipeline:load('pipeline', []),
+  pitchLog:load('pitchlog', []),
+  objLog:  load('objlog', []),
+  visits:  load('visits', []),
+  day30:   load('day30', { start: today(), convos:0 }),
+  streak:  load('streak', { count:0, last:'' }),
+  showAddVisit: false,
+};
+
+function today(){ return new Date().toISOString().split('T')[0]; }
+
+const ACTIONS = [
+  { id:'call',     label:'Cold Call',      pts:5,   icon:'📞', color:'#38BDF8' },
+  { id:'convo',    label:'Real Convo',     pts:20,  icon:'🗣️',  color:'#A78BFA' },
+  { id:'demo',     label:'Demo Booked',   pts:50,  icon:'🎯', color:'#F59E0B' },
+  { id:'proposal', label:'Proposal Sent', pts:30,  icon:'📄', color:'#22D3EE' },
+  { id:'followup', label:'Follow-up',     pts:10,  icon:'🔁', color:'#34D399' },
+  { id:'signed',   label:'SIGNED 🚀',     pts:200, icon:'💰', color:'#00FFA0' },
+];
+
+const LEVELS = [
+  { min:0,    max:99,   name:'ROOKIE',  color:'#94A3B8', icon:'🥉' },
+  { min:100,  max:499,  name:'HUSTLER', color:'#38BDF8', icon:'⚡' },
+  { min:500,  max:1499, name:'CLOSER',  color:'#A78BFA', icon:'🎯' },
+  { min:1500, max:4999, name:'HUNTER',  color:'#F59E0B', icon:'🔥' },
+  { min:5000, max:Infinity, name:'LEGEND', color:'#00FFA0', icon:'👑' },
+];
+
+const STAGES = ['COLD','CONTACTED','INTERESTED','DEMO','CLOSED'];
+
+const SPECIALTIES = ['Dentist','Ortho/Spine','Homeopathy','Paeds','GP/Physician','Physio','Dermatology','ENT','Gynaecology','Eye','Other'];
+
+const VISIT_STATUSES = [
+  { id:'visited',       label:'Visited',        color:'#38BDF8', bg:'rgba(56,189,248,0.08)',  bd:'rgba(56,189,248,0.25)' },
+  { id:'interested',    label:'Interested 🔥',  color:'#00FFA0', bg:'rgba(0,255,160,0.08)',   bd:'rgba(0,255,160,0.25)'  },
+  { id:'followup',      label:'Follow-up 📅',   color:'#F59E0B', bg:'rgba(245,158,11,0.08)',  bd:'rgba(245,158,11,0.25)' },
+  { id:'demo_booked',   label:'Demo Booked 🎯', color:'#A78BFA', bg:'rgba(167,139,250,0.08)', bd:'rgba(167,139,250,0.25)'},
+  { id:'not_interested',label:'Not Interested',  color:'#FF4466', bg:'rgba(255,68,102,0.08)',  bd:'rgba(255,68,102,0.25)' },
+];
+
+const PITCH_ANGLES = [
+  { id:'whatsapp', label:'WhatsApp',   desc:'Lead with WhatsApp automation' },
+  { id:'noshows',  label:'No-Shows',   desc:'Lead with revenue leakage' },
+  { id:'booking',  label:'Booking',    desc:'Lead with broken booking' },
+];
+
+const OBJECTIONS = ['Too expensive','Already have a system','Not the right time','Need to think','Will call back','Owner unavailable','Not interested','Using WhatsApp manually','Other'];
+
+// ══════════════════════════════════════════════
+// LEVEL UTILS
+// ══════════════════════════════════════════════
+function getLevel(xp){ return LEVELS.find(l=>xp>=l.min&&xp<=l.max)||LEVELS[0]; }
+
+function updateHeader(){
+  const level = getLevel(state.xp);
+  const nextLvl = LEVELS[LEVELS.indexOf(level)+1];
+  const pct = nextLvl ? Math.round(((state.xp-level.min)/(nextLvl.min-level.min))*100) : 100;
+  const streak = state.streak;
+  const day30 = state.day30;
+  const elapsed = Math.max(1, Math.floor((new Date()-new Date(day30.start))/(864e5))+1);
+
+  document.getElementById('hdr-streak').textContent = streak.count + '🔥';
+  document.getElementById('hdr-streak').style.color = streak.count>=3 ? '#F59E0B' : 'var(--muted)';
+  document.getElementById('hdr-xp').textContent = state.xp.toLocaleString() + ' XP';
+  document.getElementById('hdr-xp-bar').style.width = pct + '%';
+  document.getElementById('hdr-xp-bar').style.background = level.color;
+  document.getElementById('hdr-level').innerHTML = `<span style="font-size:10px">${level.icon}</span><span class="orb" style="font-size:8px;color:${level.color}">${level.name}</span>`;
+  document.getElementById('header-sub').textContent = `Day ${elapsed}/30 · ${day30.convos}/30 convos`;
+}
+
+// ══════════════════════════════════════════════
+// ADD XP
+// ══════════════════════════════════════════════
+function addXp(pts, color){
+  const prev = getLevel(state.xp);
+  state.xp += pts;
+  save('xp', state.xp);
+  const newLvl = getLevel(state.xp);
+  if(newLvl.name !== prev.name) showLevelUp(newLvl);
+  showFloat('+'+pts+' XP', color||'#00FFA0');
+  updateStreak();
+  updateHeader();
+}
+
+function showFloat(text, color){
+  const el = document.getElementById('floater');
+  el.textContent = text;
+  el.style.cssText = `display:block;position:fixed;top:30%;left:50%;z-index:999;pointer-events:none;font-family:'Orbitron',monospace;font-weight:900;font-size:28px;color:${color};text-shadow:0 0 20px ${color};animation:floatUp 1.1s ease forwards;`;
+  setTimeout(()=>el.style.display='none', 1200);
+}
+
+function showLevelUp(lvl){
+  const el = document.getElementById('lvlup');
+  document.getElementById('lvlup-icon').textContent = lvl.icon;
+  document.getElementById('lvlup-color').textContent = 'LEVEL UP!';
+  document.getElementById('lvlup-color').style.color = lvl.color;
+  document.getElementById('lvlup-name').textContent = lvl.name;
+  el.style.display = 'flex';
+  setTimeout(()=>el.style.display='none', 2500);
+}
+
+function updateStreak(){
+  const t = today();
+  if(state.streak.last===t) return;
+  const y = new Date(); y.setDate(y.getDate()-1);
+  const yk = y.toISOString().split('T')[0];
+  state.streak = { count: state.streak.last===yk ? state.streak.count+1 : 1, last:t };
+  save('streak', state.streak);
+}
+
+function logAction(action){
+  addXp(action.pts, action.color);
+  state.log = [{ id:Date.now(), actionId:action.id, label:action.label, pts:action.pts,
+    ts:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}), date:today()
+  }, ...state.log];
+  save('log', state.log);
+  if(action.id==='convo') { state.day30.convos++; save('day30', state.day30); }
+}
+
+// ══════════════════════════════════════════════
+// TAB ROUTER
+// ══════════════════════════════════════════════
+function setTab(tab){
+  state.tab = tab;
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('nb-'+tab)?.classList.add('active');
+  render();
+}
+
+function render(){
+  const pg = document.getElementById('page');
+  pg.style.animation = 'none';
+  void pg.offsetWidth;
+  pg.style.animation = 'slide-up 0.25s ease forwards';
+  if(state.tab==='mission') renderMission();
+  else if(state.tab==='visits') renderVisits();
+  else if(state.tab==='warroom') renderWarRoom();
+  else if(state.tab==='lab') renderLab();
+  else if(state.tab==='records') renderRecords();
+  updateHeader();
+}
+
+// ══════════════════════════════════════════════
+// MISSION TAB
+// ══════════════════════════════════════════════
+function renderMission(){
+  const todayLog  = state.log.filter(l=>l.date===today());
+  const todayXp   = todayLog.reduce((s,l)=>s+l.pts,0);
+  const convos    = todayLog.filter(l=>l.actionId==='convo').length;
+  const elapsed   = Math.max(1, Math.floor((new Date()-new Date(state.day30.start))/(864e5))+1);
+  const convoPct  = Math.min(100, Math.round((state.day30.convos/30)*100));
+  const daysLeft  = Math.max(0, 30-elapsed);
+
+  document.getElementById('page').innerHTML = `
+    <!-- 30-day bar -->
+    <div class="card-warm" style="padding:16px;margin-bottom:14px;background:rgba(0,255,160,0.04);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+        <div>
+          <div class="orb" style="font-size:11px;font-weight:700;color:var(--green);">30-DAY MISSION</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">30 honest conversations. No pressure to close.</div>
+        </div>
+        <div class="orb" style="font-size:22px;font-weight:900;color:var(--green);">${state.day30.convos}<span style="font-size:12px;color:var(--muted)">/30</span></div>
+      </div>
+      <div style="height:5px;background:var(--faint);border-radius:4px;overflow:hidden;">
+        <div style="height:100%;width:${convoPct}%;border-radius:4px;background:linear-gradient(90deg,#00FFA0,#22D3EE);box-shadow:0 0 10px #00FFA050;transition:width 0.6s;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px;">
+        <span>Day ${elapsed}/30</span><span>${daysLeft} days left</span>
+      </div>
+    </div>
+
+    <!-- Today stats -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;">
+      ${[{l:'TODAY XP',v:'+'+todayXp,c:'var(--cyan)'},{l:'ACTIONS',v:todayLog.length,c:'var(--purple)'},{l:'CONVOS',v:convos,c:'var(--green)'}].map(s=>`
+        <div class="card" style="padding:12px;text-align:center;">
+          <div class="orb" style="font-size:20px;font-weight:900;color:${s.c};">${s.v}</div>
+          <div style="font-size:8px;color:var(--muted);letter-spacing:0.08em;margin-top:2px;">${s.l}</div>
+        </div>`).join('')}
+    </div>
+
+    <!-- Action grid -->
+    <div class="sect">TAP TO LOG → EARN XP</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;">
+      ${ACTIONS.map(a=>`
+        <button onclick="logAction(${JSON.stringify(a).replace(/"/g,'&quot;')})" id="abtn-${a.id}"
+          style="background:var(--faint);border:1px solid var(--border);border-radius:12px;padding:14px 6px;cursor:pointer;text-align:center;transition:all 0.12s;width:100%;">
+          <div style="font-size:22px;margin-bottom:4px;">${a.icon}</div>
+          <div class="orb" style="font-size:8px;color:${a.color};font-weight:700;letter-spacing:0.04em;line-height:1.3;">${a.label}</div>
+          <div class="orb" style="font-size:11px;color:var(--muted);margin-top:3px;">+${a.pts}</div>
+        </button>`).join('')}
+    </div>
+
+    <!-- Today feed -->
+    <div class="card" style="padding:14px;">
+      <div class="sect">TODAY'S FEED</div>
+      ${todayLog.length===0
+        ? `<div style="text-align:center;padding:20px 0;color:var(--muted);font-size:12px;"><div style="font-size:28px;margin-bottom:6px;">🎮</div>Make your first move today.</div>`
+        : `<div style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;">
+            ${todayLog.slice(0,10).map(e=>{
+              const a=ACTIONS.find(x=>x.id===e.actionId)||{icon:'⚡',color:'#00FFA0'};
+              return `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--faint);border-radius:8px;border-left:2px solid ${a.color};">
+                <span style="font-size:14px;">${a.icon}</span>
+                <span style="flex:1;font-size:12px;color:var(--text);">${e.label}</span>
+                <span class="orb" style="font-size:11px;font-weight:700;color:${a.color};">+${e.pts}</span>
+                <span style="font-size:10px;color:var(--muted);">${e.ts}</span>
+              </div>`;
+            }).join('')}
+          </div>`
+      }
+    </div>
+  `;
+
+  // Add button press effects
+  ACTIONS.forEach(a=>{
+    const btn = document.getElementById('abtn-'+a.id);
+    if(btn){
+      btn.addEventListener('click', function(){
+        this.style.background = a.color+'25';
+        this.style.border = '1px solid '+a.color;
+        this.style.transform = 'scale(0.94)';
+        this.style.boxShadow = '0 0 18px '+a.color+'35';
+        setTimeout(()=>{
+          this.style.background='var(--faint)';
+          this.style.border='1px solid var(--border)';
+          this.style.transform='scale(1)';
+          this.style.boxShadow='none';
+        }, 250);
+      });
+    }
+  });
+}
+
+// ══════════════════════════════════════════════
+// VISITS TAB — THE NEW ONE
+// ══════════════════════════════════════════════
+let visitForm = { name:'', specialty:'Dentist', status:'visited', followupDate:'', note:'' };
+let visitFilter = 'all';
+
+function renderVisits(){
+  const visits = state.visits;
+  const total   = visits.length;
+  const interested = visits.filter(v=>v.status==='interested'||v.status==='demo_booked').length;
+  const followups  = visits.filter(v=>v.status==='followup').length;
+
+  // Overdue follow-ups
+  const today_str = today();
+  const overdue = visits.filter(v=>v.status==='followup' && v.followupDate && v.followupDate < today_str);
+  const dueSoon = visits.filter(v=>v.status==='followup' && v.followupDate && v.followupDate >= today_str);
+
+  const filtered = visitFilter==='all' ? visits :
+    visitFilter==='followup' ? visits.filter(v=>v.status==='followup') :
+    visitFilter==='interested' ? visits.filter(v=>v.status==='interested'||v.status==='demo_booked') :
+    visits.filter(v=>v.status===visitFilter);
+
+  document.getElementById('page').innerHTML = `
+    <!-- Stats -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;">
+      ${[
+        {l:'VISITED',   v:total,      c:'var(--cyan)'},
+        {l:'HOT LEADS', v:interested, c:'var(--green)'},
+        {l:'FOLLOW-UP', v:followups,  c:'var(--amber)'},
+        {l:'OVERDUE',   v:overdue.length, c:overdue.length>0?'var(--red)':'var(--muted)'},
+      ].map(s=>`
+        <div class="card" style="padding:10px 6px;text-align:center;">
+          <div class="orb" style="font-size:20px;font-weight:900;color:${s.c};">${s.v}</div>
+          <div style="font-size:8px;color:var(--muted);letter-spacing:0.08em;margin-top:2px;">${s.l}</div>
+        </div>`).join('')}
+    </div>
+
+    <!-- Overdue alert -->
+    ${overdue.length>0 ? `
+      <div style="background:var(--rf);border:1px solid var(--rb);border-radius:10px;padding:12px 14px;margin-bottom:12px;">
+        <div class="orb" style="font-size:9px;color:var(--red);letter-spacing:0.12em;margin-bottom:6px;">⚠ OVERDUE FOLLOW-UPS</div>
+        ${overdue.map(v=>`
+          <div style="font-size:12px;color:var(--text);margin-bottom:3px;">
+            #${v.serial} ${v.name} · <span style="color:var(--red);">${v.followupDate}</span>
+          </div>`).join('')}
+      </div>` : ''}
+
+    <!-- Add visit button -->
+    <button onclick="openAddVisit()" class="btn-primary" style="width:100%;padding:13px;font-size:13px;margin-bottom:14px;">
+      + LOG CLINIC VISIT
+    </button>
+
+    <!-- Filter chips -->
+    <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;">
+      ${[
+        {k:'all',         l:`ALL (${total})`},
+        {k:'interested',  l:`🔥 HOT (${interested})`},
+        {k:'followup',    l:`📅 FOLLOW-UP (${followups})`},
+        {k:'visited',     l:'VISITED'},
+        {k:'not_interested',l:'SKIP'},
+      ].map(f=>`
+        <button onclick="setVisitFilter('${f.k}')"
+          style="flex-shrink:0;font-size:9px;padding:6px 12px;
+            background:${visitFilter===f.k?'rgba(0,255,160,0.08)':'transparent'};
+            border:1px solid ${visitFilter===f.k?'var(--gb)':'var(--border)'};
+            color:${visitFilter===f.k?'var(--green)':'var(--muted)'};
+            border-radius:20px;cursor:pointer;font-family:'Orbitron',monospace;">
+          ${f.l}
+        </button>`).join('')}
+    </div>
+
+    <!-- Visit list -->
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      ${filtered.length===0
+        ? `<div style="text-align:center;padding:32px 0;color:var(--muted);font-size:12px;"><div style="font-size:28px;margin-bottom:8px;">🏥</div>No visits logged yet.<br>Tap the button above to log your first visit.</div>`
+        : filtered.slice().reverse().map(v=>{
+          const st = VISIT_STATUSES.find(s=>s.id===v.status)||VISIT_STATUSES[0];
+          const isOverdue = v.status==='followup' && v.followupDate && v.followupDate < today_str;
+          const daysUntil = v.followupDate ? Math.ceil((new Date(v.followupDate)-new Date())/(864e5)) : null;
+          return `
+            <div class="card" style="padding:13px;border-left:3px solid ${st.color};${isOverdue?'border-color:var(--red);':''}" onclick="openEditVisit(${v.id})">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+                <div style="flex:1;min-width:0;">
+                  <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;">
+                    <span class="orb" style="font-size:10px;color:var(--muted);flex-shrink:0;">#${String(v.serial).padStart(3,'0')}</span>
+                    <span style="font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${v.name}</span>
+                  </div>
+                  <div style="font-size:10px;color:var(--muted);">${v.specialty} · ${v.date}</div>
+                </div>
+                <span style="font-size:9px;padding:3px 8px;border-radius:20px;background:${st.bg};color:${st.color};border:1px solid ${st.bd};flex-shrink:0;font-family:'DM Mono',monospace;margin-left:8px;">${st.label}</span>
+              </div>
+              ${v.note ? `<div style="font-size:11px;color:var(--muted);margin-top:4px;font-style:italic;">"${v.note}"</div>` : ''}
+              ${v.followupDate ? `
+                <div style="font-size:10px;margin-top:6px;color:${isOverdue?'var(--red)':daysUntil===0?'var(--amber)':'var(--amber)'};">
+                  📅 Follow-up: ${v.followupDate} ${isOverdue?'⚠ OVERDUE':daysUntil===0?'· TODAY':daysUntil>0?`· ${daysUntil}d away`:''}
+                </div>` : ''}
+            </div>`;
+        }).join('')}
+    </div>
+
+    <!-- Add Visit Modal -->
+    <div id="add-visit-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);backdrop-filter:blur(12px);z-index:200;display:none;align-items:flex-end;justify-content:center;">
+      <div id="add-visit-inner" style="background:var(--panel);border:1px solid var(--bb);border-radius:16px 16px 0 0;width:100%;max-width:600px;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom));max-height:90dvh;overflow-y:auto;">
+        <div class="orb" id="modal-title" style="font-size:13px;font-weight:700;color:var(--green);margin-bottom:6px;">LOG CLINIC VISIT</div>
+        <div style="font-size:10px;color:var(--muted);margin-bottom:16px;">Quick tap. 15 seconds. Done.</div>
+
+        <!-- Clinic name -->
+        <div style="margin-bottom:12px;">
+          <div style="font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:6px;">CLINIC / DOCTOR NAME</div>
+          <input id="v-name" class="inp" placeholder="e.g. Mint Dentistry · Dr. Krati Jain" value="">
+        </div>
+
+        <!-- Specialty quick tap -->
+        <div style="margin-bottom:12px;">
+          <div style="font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:8px;">SPECIALTY</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;" id="spec-btns">
+            ${SPECIALTIES.map(s=>`
+              <button onclick="selectSpec('${s}')" id="spec-${s.replace(/\//g,'-')}"
+                style="font-size:11px;padding:7px 12px;border-radius:8px;cursor:pointer;
+                  background:transparent;border:1px solid var(--border);
+                  color:var(--muted);font-family:'DM Mono',monospace;transition:all 0.12s;">
+                ${s}
+              </button>`).join('')}
+          </div>
+        </div>
+
+        <!-- Status quick tap -->
+        <div style="margin-bottom:12px;">
+          <div style="font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:8px;">STATUS</div>
+          <div style="display:flex;flex-direction:column;gap:7px;" id="status-btns">
+            ${VISIT_STATUSES.map(s=>`
+              <button onclick="selectStatus('${s.id}')" id="vstatus-${s.id}"
+                style="text-align:left;padding:10px 14px;border-radius:10px;cursor:pointer;
+                  background:transparent;border:1px solid var(--border);
+                  color:var(--muted);font-family:'DM Mono',monospace;font-size:12px;
+                  transition:all 0.12s;">
+                ${s.label}
+              </button>`).join('')}
+          </div>
+        </div>
+
+        <!-- Follow-up date (conditional) -->
+        <div id="followup-date-wrap" style="display:none;margin-bottom:12px;">
+          <div style="font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:6px;">FOLLOW-UP DATE</div>
+          <input id="v-followup" type="date" class="inp" value="">
+        </div>
+
+        <!-- Note (optional) -->
+        <div style="margin-bottom:16px;">
+          <div style="font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:6px;">NOTE (OPTIONAL)</div>
+          <input id="v-note" class="inp" placeholder="What did they say? Any specific ask?" value="">
+        </div>
+
+        <div id="v-error" style="display:none;font-size:11px;color:var(--red);margin-bottom:10px;padding:8px 12px;background:var(--rf);border:1px solid var(--rb);border-radius:6px;"></div>
+
+        <div style="display:flex;gap:8px;">
+          <button onclick="closeAddVisit()" class="btn-ghost" style="flex:1;">CANCEL</button>
+          <button onclick="saveVisit()" class="btn-primary" style="flex:2;" id="save-visit-btn">SAVE VISIT →</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Init form defaults
+  selectSpec(visitForm.specialty);
+  selectStatus(visitForm.status);
+}
+
+function setVisitFilter(f){
+  visitFilter = f;
+  renderVisits();
+}
+
+function openAddVisit(){
+  visitForm = { name:'', specialty:'Dentist', status:'visited', followupDate:'', note:'', editId:null };
+  document.getElementById('add-visit-modal').style.display='flex';
+  document.getElementById('modal-title').textContent='LOG CLINIC VISIT #' + String(state.visits.length+1).padStart(3,'0');
+  setTimeout(()=>document.getElementById('v-name')?.focus(), 100);
+  selectSpec('Dentist');
+  selectStatus('visited');
+}
+
+function openEditVisit(id){
+  const v = state.visits.find(x=>x.id===id);
+  if(!v) return;
+  visitForm = { name:v.name, specialty:v.specialty, status:v.status, followupDate:v.followupDate||'', note:v.note||'', editId:id };
+  document.getElementById('add-visit-modal').style.display='flex';
+  document.getElementById('modal-title').textContent='EDIT VISIT #' + String(v.serial).padStart(3,'0');
+  document.getElementById('v-name').value = v.name;
+  document.getElementById('v-note').value = v.note||'';
+  document.getElementById('v-followup').value = v.followupDate||'';
+  document.getElementById('save-visit-btn').textContent = 'UPDATE VISIT →';
+  selectSpec(v.specialty);
+  selectStatus(v.status);
+}
+
+function closeAddVisit(){
+  document.getElementById('add-visit-modal').style.display='none';
+}
+
+function selectSpec(spec){
+  visitForm.specialty = spec;
+  SPECIALTIES.forEach(s=>{
+    const btn = document.getElementById('spec-'+s.replace(/\//g,'-'));
+    if(!btn) return;
+    const active = s===spec;
+    btn.style.background = active?'rgba(0,255,160,0.08)':'transparent';
+    btn.style.borderColor = active?'var(--gb)':'var(--border)';
+    btn.style.color = active?'var(--green)':'var(--muted)';
+  });
+}
+
+function selectStatus(status){
+  visitForm.status = status;
+  VISIT_STATUSES.forEach(s=>{
+    const btn = document.getElementById('vstatus-'+s.id);
+    if(!btn) return;
+    const active = s.id===status;
+    btn.style.background = active?s.bg:'transparent';
+    btn.style.borderColor = active?s.bd:'var(--border)';
+    btn.style.color = active?s.color:'var(--muted)';
+  });
+  const fw = document.getElementById('followup-date-wrap');
+  if(fw) fw.style.display = (status==='followup'||status==='demo_booked')?'block':'none';
+}
+
+function saveVisit(){
+  const name = document.getElementById('v-name')?.value?.trim();
+  if(!name){
+    const err = document.getElementById('v-error');
+    err.textContent='Enter clinic or doctor name.';
+    err.style.display='block';
+    return;
+  }
+  const note = document.getElementById('v-note')?.value?.trim()||'';
+  const followupDate = document.getElementById('v-followup')?.value||'';
+
+  if(visitForm.editId){
+    // Edit existing
+    state.visits = state.visits.map(v=>v.id===visitForm.editId
+      ? {...v, name, specialty:visitForm.specialty, status:visitForm.status, followupDate, note}
+      : v);
+  } else {
+    // New visit
+    const serial = state.visits.length + 1;
+    state.visits.push({
+      id: Date.now(), serial, name,
+      specialty: visitForm.specialty,
+      status: visitForm.status,
+      followupDate, note,
+      date: today(),
+      ts: new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})
+    });
+
+    // Award XP based on status
+    const xpMap = { visited:5, interested:20, followup:10, demo_booked:50, not_interested:5 };
+    const xp = xpMap[visitForm.status]||5;
+    addXp(xp, VISIT_STATUSES.find(s=>s.id===visitForm.status)?.color||'#00FFA0');
+
+    // Also log to activity log
+    const statusLabels = { visited:'Clinic Visited', interested:'Clinic Interested!', followup:'Follow-up Scheduled', demo_booked:'Demo Booked!', not_interested:'Visit Logged' };
+    state.log = [{ id:Date.now(), actionId:'convo', label:statusLabels[visitForm.status]||'Visit Logged',
+      pts:xp, ts:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),
+      date:today(), clinicName:name
+    }, ...state.log];
+    save('log', state.log);
+
+    if(visitForm.status==='interesting'||visitForm.status==='demo_booked'){
+      state.day30.convos++;
+      save('day30', state.day30);
+    }
+  }
+
+  save('visits', state.visits);
+  closeAddVisit();
+  renderVisits();
+  updateHeader();
+}
+
+// ══════════════════════════════════════════════
+// WAR ROOM TAB
+// ══════════════════════════════════════════════
+let activeStage = 'COLD';
+let showAddClinic = false;
+let clinicForm = { name:'', city:'', note:'', stage:'COLD' };
+
+function renderWarRoom(){
+  const pipeline = state.pipeline;
+  const stageColors = { COLD:'#64748B', CONTACTED:'#38BDF8', INTERESTED:'#A78BFA', DEMO:'#F59E0B', CLOSED:'#00FFA0' };
+  const viewClinics = pipeline.filter(c=>c.stage===activeStage);
+
+  document.getElementById('page').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div>
+        <div class="orb" style="font-size:13px;font-weight:700;">WAR ROOM</div>
+        <div style="font-size:11px;color:var(--muted);">Track every clinic through the pipeline</div>
+      </div>
+      <button onclick="openAddClinic()" class="btn-primary" style="padding:9px 16px;font-size:11px;">+ CLINIC</button>
+    </div>
+
+    <!-- Stage selector -->
+    <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;">
+      ${STAGES.map(s=>{
+        const count = pipeline.filter(c=>c.stage===s).length;
+        const col = stageColors[s];
+        const active = s===activeStage;
+        return `<button onclick="setActiveStage('${s}')"
+          style="flex-shrink:0;background:${active?col+'20':'transparent'};
+            border:1px solid ${active?col:'var(--border)'};border-radius:8px;
+            padding:8px 12px;cursor:pointer;transition:all 0.15s;min-width:70px;text-align:center;">
+          <div class="orb" style="font-size:9px;color:${active?col:'var(--muted)'};">${s}</div>
+          <div class="orb" style="font-size:16px;color:${active?col:'var(--muted)'};font-weight:900;">${count}</div>
+        </button>`;
+      }).join('')}
+    </div>
+
+    <!-- Clinic cards -->
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      ${viewClinics.length===0
+        ? `<div style="text-align:center;padding:32px 0;color:var(--muted);font-size:12px;"><div style="font-size:28px;margin-bottom:6px;">📭</div>No clinics in ${activeStage} stage</div>`
+        : viewClinics.map(c=>{
+          const si = STAGES.indexOf(c.stage);
+          const col = stageColors[c.stage];
+          return `<div class="card" style="padding:14px;border-left:3px solid ${col};">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+              <div style="flex:1;">
+                <div style="font-size:14px;font-weight:600;">${c.name}</div>
+                ${c.city?`<div style="font-size:11px;color:var(--muted);margin-top:2px;">${c.city}</div>`:''}
+                ${c.note?`<div style="font-size:11px;color:var(--muted);margin-top:6px;font-style:italic;border-top:1px solid var(--border);padding-top:6px;">${c.note}</div>`:''}
+              </div>
+              <button onclick="removeClinic(${c.id})" style="border:none;background:transparent;color:rgba(255,255,255,0.15);cursor:pointer;font-size:14px;padding:0 0 0 8px;">✕</button>
+            </div>
+            <div style="display:flex;gap:8px;">
+              ${si>0?`<button onclick="moveClinic(${c.id},-1)" style="flex:1;background:var(--faint);color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:9px 0;font-size:12px;cursor:pointer;font-family:'DM Mono',monospace;">◀ Back</button>`:''}
+              ${si<STAGES.length-1?`<button onclick="moveClinic(${c.id},1)" style="flex:2;background:${col}20;color:${col};border:1px solid ${col}50;border-radius:8px;padding:9px 0;font-size:12px;cursor:pointer;font-family:'DM Mono',monospace;">${si===STAGES.length-2?'✓ CLOSE':'Advance ▶'}</button>`:''}
+            </div>
+          </div>`;
+        }).join('')}
+    </div>
+
+    <!-- Add clinic modal -->
+    <div id="add-clinic-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.9);backdrop-filter:blur(12px);z-index:200;align-items:flex-end;justify-content:center;">
+      <div style="background:var(--panel);border:1px solid var(--bb);border-radius:16px 16px 0 0;width:100%;max-width:600px;padding:22px;padding-bottom:calc(22px + env(safe-area-inset-bottom));">
+        <div class="orb" style="font-size:13px;font-weight:700;color:var(--green);margin-bottom:16px;">ADD CLINIC</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <input id="cn-name" class="inp" placeholder="Clinic name" value="">
+          <input id="cn-city" class="inp" placeholder="City / area" value="">
+          <select id="cn-stage" class="inp" style="cursor:pointer;">
+            ${STAGES.map(s=>`<option value="${s}">${s}</option>`).join('')}
+          </select>
+          <textarea id="cn-note" class="inp" placeholder="Notes (optional)" rows="2" style="resize:none;"></textarea>
+          <div id="cn-error" style="display:none;font-size:11px;color:var(--red);"></div>
+          <div style="display:flex;gap:8px;margin-top:4px;">
+            <button onclick="closeAddClinic()" class="btn-ghost" style="flex:1;">CANCEL</button>
+            <button onclick="saveClinic()" class="btn-primary" style="flex:2;">ADD TO PIPELINE</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function setActiveStage(s){ activeStage=s; renderWarRoom(); }
+
+function openAddClinic(){
+  document.getElementById('add-clinic-modal').style.display='flex';
+  setTimeout(()=>document.getElementById('cn-name')?.focus(),100);
+}
+function closeAddClinic(){ document.getElementById('add-clinic-modal').style.display='none'; }
+
+function saveClinic(){
+  const name = document.getElementById('cn-name').value.trim();
+  if(!name){ document.getElementById('cn-error').textContent='Enter clinic name.'; document.getElementById('cn-error').style.display='block'; return; }
+  const stage = document.getElementById('cn-stage').value;
+  state.pipeline.push({ id:Date.now(), name, city:document.getElementById('cn-city').value.trim(), note:document.getElementById('cn-note').value.trim(), stage });
+  save('pipeline', state.pipeline);
+  closeAddClinic();
+  activeStage = stage;
+  renderWarRoom();
+}
+
+function moveClinic(id, dir){
+  state.pipeline = state.pipeline.map(c=>{
+    if(c.id!==id) return c;
+    const idx = STAGES.indexOf(c.stage);
+    const next = STAGES[idx+dir];
+    if(!next) return c;
+    if(next==='CLOSED') logAction(ACTIONS.find(a=>a.id==='signed'));
+    return {...c, stage:next};
+  });
+  save('pipeline', state.pipeline);
+  renderWarRoom();
+}
+
+function removeClinic(id){
+  state.pipeline = state.pipeline.filter(c=>c.id!==id);
+  save('pipeline', state.pipeline);
+  renderWarRoom();
+}
+
+// ══════════════════════════════════════════════
+// LAB TAB
+// ══════════════════════════════════════════════
+let labForm = { pitchId:'whatsapp', outcome:'positive', clinic:'', note:'' };
+
+function renderLab(){
+  const pitchLog = state.pitchLog;
+  const stats = PITCH_ANGLES.map(p=>{
+    const entries = pitchLog.filter(l=>l.pitchId===p.id);
+    const pos = entries.filter(l=>l.outcome==='positive').length;
+    const rate = entries.length>0?Math.round((pos/entries.length)*100):0;
+    return {...p,total:entries.length,pos,rate};
+  });
+  const best = stats.reduce((b,s)=>s.rate>b.rate&&s.total>0?s:b,stats[0]);
+
+  document.getElementById('page').innerHTML = `
+    <div style="margin-bottom:14px;">
+      <div class="orb" style="font-size:13px;font-weight:700;">EXPERIMENT LAB</div>
+      <div style="font-size:11px;color:var(--muted);">3 pitch angles. Track what converts.</div>
+    </div>
+
+    <!-- Pitch stats -->
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
+      ${stats.map(s=>{
+        const isBest = best.total>0&&s.id===best.id;
+        return `<div class="card${isBest?'-warm':''}" style="padding:14px;${isBest?'background:var(--gf);':''}">
+          ${isBest?`<div style="font-size:9px;color:var(--green);letter-spacing:0.1em;margin-bottom:4px;">★ BEST ANGLE</div>`:''}
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+            <div>
+              <div class="orb" style="font-size:11px;font-weight:700;color:${isBest?'var(--green)':'var(--cyan)'};">${s.label}</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px;">${s.desc}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="orb" style="font-size:20px;font-weight:900;color:${s.rate>=50?'var(--green)':s.rate>0?'var(--amber)':'var(--muted)'};">${s.rate}%</div>
+              <div style="font-size:10px;color:var(--muted);">${s.total} tries</div>
+            </div>
+          </div>
+          <div style="height:3px;background:var(--faint);border-radius:2px;">
+            <div style="height:100%;width:${s.rate}%;border-radius:2px;background:${s.rate>=50?'var(--green)':'var(--amber)'};transition:width 0.5s;"></div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <!-- Log form -->
+    <div class="card" style="padding:14px;">
+      <div class="sect">LOG AN ATTEMPT</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <input id="lab-clinic" class="inp" placeholder="Clinic name" value="${labForm.clinic}">
+        <div style="display:flex;gap:8px;">
+          <select id="lab-pitch" class="inp" style="flex:1;cursor:pointer;">
+            ${PITCH_ANGLES.map(p=>`<option value="${p.id}" ${labForm.pitchId===p.id?'selected':''}>${p.label}</option>`).join('')}
+          </select>
+          <select id="lab-outcome" class="inp" style="flex:1;cursor:pointer;">
+            <option value="positive">Positive 👍</option>
+            <option value="neutral">Neutral 😐</option>
+            <option value="negative">Negative 👎</option>
+          </select>
+        </div>
+        <input id="lab-note" class="inp" placeholder="Quick note (optional)" value="${labForm.note}">
+        <button onclick="saveLabEntry()" style="background:var(--af);color:var(--amber);border:1px solid rgba(245,158,11,0.3);border-radius:10px;padding:12px;font-family:'DM Mono',monospace;font-size:12px;cursor:pointer;margin-top:4px;">LOG EXPERIMENT</button>
+      </div>
+    </div>
+  `;
+}
+
+function saveLabEntry(){
+  const clinic = document.getElementById('lab-clinic').value.trim();
+  if(!clinic) return;
+  const pitchId = document.getElementById('lab-pitch').value;
+  const outcome = document.getElementById('lab-outcome').value;
+  const note    = document.getElementById('lab-note').value.trim();
+  state.pitchLog = [{ id:Date.now(), pitchId, outcome, clinic, note, date:today() }, ...state.pitchLog];
+  save('pitchlog', state.pitchLog);
+  if(outcome==='positive') logAction(ACTIONS.find(a=>a.id==='convo'));
+  labForm = { pitchId:'whatsapp', outcome:'positive', clinic:'', note:'' };
+  renderLab();
+}
+
+// ══════════════════════════════════════════════
+// RECORDS TAB
+// ══════════════════════════════════════════════
+function renderRecords(){
+  const log     = state.log;
+  const visits  = state.visits;
+  const totalCalls  = log.filter(l=>l.actionId==='call').length;
+  const totalConvos = log.filter(l=>l.actionId==='convo').length;
+  const totalDemos  = log.filter(l=>l.actionId==='demo').length;
+  const totalSigned = log.filter(l=>l.actionId==='signed').length;
+  const totalVisits = visits.length;
+  const totalHot    = visits.filter(v=>v.status==='interested'||v.status==='demo_booked').length;
+
+  const grouped = {};
+  log.forEach(l=>{ grouped[l.date]=(grouped[l.date]||0)+l.pts; });
+  const best5 = Object.entries(grouped).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const level = getLevel(state.xp);
+
+  const milestones = [
+    {l:'First Clinic Visit', done:totalVisits>=1, note:'You showed up.'},
+    {l:'5 Clinics Visited',  done:totalVisits>=5, note:'Momentum building.'},
+    {l:'First Hot Lead',     done:totalHot>=1,    note:'Someone is interested.'},
+    {l:'First Call',         done:totalCalls>=1,  note:'You started.'},
+    {l:'First Convo',        done:totalConvos>=1, note:'Someone actually talked.'},
+    {l:'10 Convos',          done:totalConvos>=10,note:'You have a script now.'},
+    {l:'30 Convos',          done:totalConvos>=30,note:'MISSION COMPLETE.'},
+    {l:'First Demo',         done:totalDemos>=1,  note:"They're interested."},
+    {l:'First Signed',       done:totalSigned>=1, note:'PAYING STRANGER. 🎉'},
+    {l:'5 Signed',           done:totalSigned>=5, note:'You have a business.'},
+  ];
+
+  document.getElementById('page').innerHTML = `
+    <!-- XP card -->
+    <div class="card-warm" style="padding:20px;text-align:center;background:var(--gf);margin-bottom:14px;">
+      <div class="orb glow-text" style="font-size:42px;font-weight:900;color:var(--green);">${state.xp.toLocaleString()}</div>
+      <div style="font-size:11px;color:var(--muted);letter-spacing:0.1em;">TOTAL XP EARNED</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;">
+        <span style="font-size:22px;">${level.icon}</span>
+        <span class="orb" style="font-size:16px;font-weight:900;color:${level.color};">${level.name}</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;">${state.streak.count} day streak 🔥</div>
+    </div>
+
+    <!-- Career stats -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">
+      ${[
+        {l:'VISITS',  v:totalVisits, c:'var(--cyan)'},
+        {l:'HOT',     v:totalHot,    c:'var(--green)'},
+        {l:'SIGNED',  v:totalSigned, c:'var(--green)'},
+        {l:'CALLS',   v:totalCalls,  c:'var(--blue)'},
+        {l:'CONVOS',  v:totalConvos, c:'var(--purple)'},
+        {l:'DEMOS',   v:totalDemos,  c:'var(--amber)'},
+      ].map(s=>`
+        <div class="card" style="padding:10px;text-align:center;">
+          <div class="orb" style="font-size:20px;font-weight:900;color:${s.c};">${s.v}</div>
+          <div style="font-size:8px;color:var(--muted);letter-spacing:0.08em;">${s.l}</div>
+        </div>`).join('')}
+    </div>
+
+    <!-- Milestones -->
+    <div class="card" style="padding:14px;margin-bottom:14px;">
+      <div class="sect">MILESTONES</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${milestones.map(m=>`
+          <div style="display:flex;align-items:center;gap:12px;opacity:${m.done?1:0.4};">
+            <div style="width:22px;height:22px;border-radius:50%;flex-shrink:0;
+              background:${m.done?'var(--green)':'var(--faint)'};
+              border:1px solid ${m.done?'var(--gb)':'var(--border)'};
+              display:flex;align-items:center;justify-content:center;
+              font-size:11px;color:#020408;font-weight:700;">
+              ${m.done?'✓':''}
+            </div>
+            <div>
+              <div class="orb" style="font-size:11px;color:${m.done?'var(--green)':'var(--muted)'};font-weight:700;">${m.l}</div>
+              <div style="font-size:10px;color:var(--muted);">${m.note}</div>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <!-- Best days -->
+    ${best5.length>0?`
+      <div class="card" style="padding:14px;">
+        <div class="sect">BEST SCORING DAYS</div>
+        ${best5.map(([date,pts],i)=>`
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--faint);border-radius:7px;margin-bottom:6px;">
+            <span class="orb" style="font-size:11px;color:var(--muted);min-width:24px;">#${i+1}</span>
+            <span style="flex:1;font-size:12px;color:var(--muted);">
+              ${new Date(date+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}
+            </span>
+            <span class="orb" style="font-size:14px;font-weight:900;color:var(--green);">+${pts}</span>
+          </div>`).join('')}
+      </div>`:''}
+  `;
+}
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+render();
+</script>
+</body>
+</html>
